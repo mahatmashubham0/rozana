@@ -10,23 +10,21 @@ Use [mahatmashubham0/rozana](https://github.com/mahatmashubham0/rozana) on the `
 
 Use free plans and keep paid upgrades disabled. Quotas change. Render Free spins down after 15 idle minutes. A cold start can delay or time out the first request, so let the API wake up before testing again. Avoid retrying a payment until its status is known. Free instances are for evaluation. This configuration has no keep-alive cron, DNS purchase or paid service.
 
-## 1. Push the repository
+## 1. Use the existing repository
 
-The first commit is local. Sign in with an account that has write access and choose HTTPS if prompted. Check the visibility of the target repository before publishing proprietary source. Use a private repository if access should be restricted.
+The project is already on [GitHub](https://github.com/mahatmashubham0/rozana). Connect both hosts to this same repository and the `main` branch. If you already have a local checkout, go directly to step 2. On another machine with Node 24, create a checkout for the migration command in step 3.
 
 ```sh
-cd ~/Documents/projects/serviceapp/razona
-gh auth login --hostname github.com --web
-gh api repos/mahatmashubham0/rozana --jq .permissions.push
-git remote -v
-git push -u origin main
+git clone https://github.com/mahatmashubham0/rozana.git
+cd rozana
+npm ci
 ```
 
-If the permissions check prints `false`, the repository owner needs to grant write access or log in. If Git uses a different account, run `gh auth setup-git` to use GitHub CLI for HTTPS. If the remote has new commits, fetch and review them before merging. Never force the first push.
+Keep all credentials in the provider dashboards or the hidden migration prompt. Never commit local environment files.
 
 ## 2. Choose the frontend address
 
-Create a project on [Netlify](https://app.netlify.com/) and reserve an available site name. Use its assigned HTTPS address, for example `https://rozana.netlify.app` **only if available**. This guide calls the actual address `SITE_URL`. The first build needs both URLs from step 5. If Netlify starts a build before you set them, the configuration check will stop that build. Retry after step 5.
+Open [Netlify project import](https://app.netlify.com/start), choose GitHub, select `mahatmashubham0/rozana` and reserve an available site name. Use the build settings in step 5. Use its assigned HTTPS address, for example `https://rozana.netlify.app` **only if available**. This guide calls the actual address `SITE_URL`. The first build needs both URLs from step 5. If Netlify starts a build before you set them, the configuration check will stop that build. Retry after step 5.
 
 Leave `rozana.com` and its DNS records unchanged. All origins below are exact HTTPS origins without a path, port suffix for 443, or trailing slash.
 
@@ -40,12 +38,12 @@ CREATE ROLE razona_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB
   NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '<replace-with-random-password>';
 ```
 
-3. Install dependencies with `npm ci` using Node 24 in a fresh checkout. From the workspace root run `npm run db:neon`. Paste the **direct, unpooled** owner connection string from Neon Connect at the hidden prompt. Confirm the hostname and database before typing `deploy`. The script checks both roles, runs pending migrations, applies runtime grants in a transaction and checks migration status. Stop and investigate if the preflight fails. Never use the owner URL in Render, Netlify or Git.
+3. From the workspace root run `npm run db:neon`. Paste the **direct, unpooled** owner connection string from Neon Connect at the hidden prompt. Confirm the hostname and database before typing `deploy`. The script checks both roles, runs pending migrations, applies runtime grants in a transaction and checks migration status. Stop and investigate if the preflight fails. Never use the owner URL in Render, Netlify or Git.
 4. Build the runtime URL from the same database and host with the restricted login. Use the real password in the Render secret field only. Example format `postgresql://razona_runtime:<hex-password>@<direct-host>/<database>?sslmode=require&connection_limit=4&connect_timeout=15`. No production URL belongs in an example file.
 
 ## 4. Deploy the API
 
-In [Render](https://dashboard.render.com/), choose **New → Blueprint**, authorize just this GitHub repository, select `main` and review the plan before applying. The Blueprint declares one Free web service. It generates a persistent delivery OTP secret. Leave the repository root as the Docker context. Render supplies `PORT`. The API verifies the restricted database role and RLS before listening.
+Open [the Rozana Blueprint on Render](https://render.com/deploy?repo=https://github.com/mahatmashubham0/rozana) or choose **New → Blueprint** in the [Render dashboard](https://dashboard.render.com/). Authorize just this GitHub repository, select `main` and review the plan before applying. The Blueprint declares one Free web service. It generates a persistent delivery OTP secret. Leave the repository root as the Docker context. Render supplies `PORT`. The API verifies the restricted database role and RLS before listening.
 
 | Render setting | Value |
 | --- | --- |
