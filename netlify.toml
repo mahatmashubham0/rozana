@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build -w @serviceapp/web"
+  publish = "frontend/.next"
+  # Exit zero only for an unrelated change. Build first deploys and manual retries.
+  ignore = 'test -n "$CACHED_COMMIT_REF" && test "$CACHED_COMMIT_REF" != "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- frontend/ package.json package-lock.json .nvmrc netlify.toml'
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
+  PLATFORM_NAME = "Rozana"

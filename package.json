@@ -16,6 +16,7 @@
     "db:generate": "prisma generate",
     "db:format": "prisma format",
     "db:deploy": "prisma migrate deploy",
+    "db:neon": "bash scripts/deploy-neon.sh",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "dev:frontend": "npm run dev -w @serviceapp/web",

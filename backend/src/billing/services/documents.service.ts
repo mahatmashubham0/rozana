@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { chromiumPath } from '../../config';
 import { chromium } from 'playwright-core';
 import type { Statement } from './ledger.service';
 import type { DocumentDto } from '../dto';
@@ -68,7 +69,10 @@ export class DocumentsService {
         s.advance;
     }
     const browser = await chromium
-      .launch({ channel: 'chrome', headless: true })
+      .launch({
+        headless: true,
+        ...(chromiumPath ? { executablePath: chromiumPath } : { channel: 'chrome' }),
+      })
       .catch(() => {
         throw new ServiceUnavailableException(
           'Install Chrome to generate documents.',

@@ -65,6 +65,13 @@ function browser() {
   }
   return { request, jar };
 }
+test('health check is public, uncached and exposes only liveness', async () => {
+  const response = await fetch((await app.getUrl()) + '/api/health');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(await response.json(), { status: 'ok' });
+});
+
 const password = 'twelve-characters-long';
 const vendor = {
   name: 'Vendor One',

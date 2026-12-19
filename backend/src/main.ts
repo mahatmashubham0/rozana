@@ -63,7 +63,7 @@ if (require.main === module) {
   void createApi()
     .then(async (app) => {
       app.enableShutdownHooks();
-      await app.listen(port, '127.0.0.1');
+      await app.listen(port, production ? '0.0.0.0' : '127.0.0.1');
     })
     .catch(() => {
       console.error(

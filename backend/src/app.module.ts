@@ -4,6 +4,7 @@ import { CareModule } from './care';
 import { BillingModule } from './billing';
 import { DispatchModule } from './dispatch';
 import { Module } from '@nestjs/common';
+import { HealthController } from './health.controller';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { DbModule } from './db';
@@ -31,6 +32,7 @@ import { SubscriptionsModule } from './subscriptions';
     CareModule,
     MarketplaceModule,
   ],
+  controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

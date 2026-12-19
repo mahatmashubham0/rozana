@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: rozana-api
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - backend/**
+        - prisma/**
+        - package.json
+        - package-lock.json
+        - Dockerfile
+        - .dockerignore
+        - render.yaml
+    envVars:
+      - key: PLATFORM_NAME
+        value: Rozana
+      - key: APP_DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: DELIVERY_OTP_SECRET
+        generateValue: true

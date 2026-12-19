@@ -4,6 +4,7 @@ dist/
 .env*
 !.env.example
 *.tsbuildinfo
+frontend/next-env.d.ts
 *.log
 coverage/
 /backend/.mail/

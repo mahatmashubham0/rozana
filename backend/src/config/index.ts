@@ -24,6 +24,7 @@ if (
   );
 }
 
+export const chromiumPath = process.env.CHROMIUM_EXECUTABLE_PATH;
 export const port = Number(process.env.PORT || 3301);
 export const databaseUrl = process.env.APP_DATABASE_URL;
 export const googleClient = {
