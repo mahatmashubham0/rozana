@@ -49,12 +49,13 @@ Open [the Rozana Blueprint on Render](https://render.com/deploy?repo=https://git
 | --- | --- |
 | `APP_DATABASE_URL` | Restricted runtime URL from step 3 |
 | `WEB_ORIGIN` | Exact public Netlify address from step 2 |
+| `ALLOW_PREVIEW_WITHOUT_SMTP` | Use `true` only for a preview without email, otherwise use `false` |
 | `SMTP_URL` | Authenticated SMTP over TLS with an allowed port |
 | `MAIL_FROM` | Address verified by the mail provider |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional pair for Google sign-in |
 | `PAYMENT_WEBHOOK_SECRET` | Optional secret for a configured payment integration |
 
-The app requires live mail settings at startup. [Render Free blocks SMTP ports 25, 465 and 587](https://render.com/docs/free). An example of an alternative is [Resend SMTP](https://resend.com/docs/send-with-smtp) with `smtps://resend:<url-encoded-api-key>@smtp.resend.com:2465`. Check sender verification and free allowances with your provider. Do not use placeholder credentials or enable live payments for a demo.
+A normal production deployment requires live mail settings at startup. For a preview, explicitly set `ALLOW_PREVIEW_WITHOUT_SMTP=true` and leave both mail values empty. This disables email recovery and refuses reset requests before generating any tokens. To restore recovery, configure both mail settings, set the flag to `false` and redeploy. [Render Free blocks SMTP ports 25, 465 and 587](https://render.com/docs/free). An example of an alternative is [Resend SMTP](https://resend.com/docs/send-with-smtp) with `smtps://resend:<url-encoded-api-key>@smtp.resend.com:2465`. Check sender verification and free allowances with your provider. Do not use placeholder credentials or enable live payments for a demo.
 
 Copy the actual Render HTTPS service address as `API_ORIGIN`. Open `<API_ORIGIN>/api/health` to check liveness. A healthy process returns `{"status":"ok"}`. This lightweight probe does not wake an idle database. Verify a database-backed request separately.
 

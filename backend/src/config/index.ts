@@ -15,9 +15,17 @@ export const brand = process.env.PLATFORM_NAME?.trim() || 'Razona';
 export const googleReady = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
 );
+// Only an explicitly selected preview can start without email delivery.
+// A partially configured sender still fails startup.
+export const recoveryEnabled = !(
+  production &&
+  process.env.ALLOW_PREVIEW_WITHOUT_SMTP === 'true' &&
+  !process.env.SMTP_URL &&
+  !process.env.MAIL_FROM
+);
 if (
   production &&
-  (!secure || !process.env.SMTP_URL || !process.env.MAIL_FROM)
+  (!secure || (recoveryEnabled && (!process.env.SMTP_URL || !process.env.MAIL_FROM)))
 ) {
   throw Error(
     'Set an HTTPS WEB_ORIGIN, SMTP_URL and MAIL_FROM before production startup.',

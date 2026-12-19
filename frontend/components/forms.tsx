@@ -153,12 +153,14 @@ export function AccountForm({
   initialRole = 'VENDOR',
   mode,
   ready = false,
+  recovery = true,
   initial = '',
   name = '',
 }: {
   mode: Mode;
   initialRole?: 'CUSTOMER' | 'VENDOR';
   ready?: boolean;
+  recovery?: boolean;
   initial?: string;
   name?: string;
 }) {
@@ -410,7 +412,12 @@ export function AccountForm({
                   autoComplete="new-password"
                 />
               )}
-              {login && (
+              {login && !recovery && (
+                <p className="text-sm text-muted-foreground">
+                  Email recovery is unavailable in this preview.
+                </p>
+              )}
+              {login && recovery && (
                 <div className="text-right">
                   <Link
                     className="text-sm font-semibold text-primary hover:underline"

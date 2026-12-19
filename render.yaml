@@ -3,6 +3,7 @@ services:
     name: rozana-api
     runtime: docker
     plan: free
+    region: singapore
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -22,6 +23,8 @@ services:
       - key: APP_DATABASE_URL
         sync: false
       - key: WEB_ORIGIN
+        sync: false
+      - key: ALLOW_PREVIEW_WITHOUT_SMTP
         sync: false
       - key: SMTP_URL
         sync: false

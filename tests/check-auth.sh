@@ -17,7 +17,7 @@ psql -X -v ON_ERROR_STOP=1 -d auth_test -c 'CREATE ROLE razona_runtime LOGIN NOB
 psql -X -v ON_ERROR_STOP=1 -d auth_test -f tests/schema.sql
 npm run build -w @serviceapp/api
 PAYMENT_WEBHOOK_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")" node --test tests/auth.test.mjs
-node --test tests/checkout.test.mjs
+node --test tests/checkout.test.mjs tests/preview.test.mjs
 if [[ "${BROWSER_TEST:-}" = 1 ]]; then
   export MARKETING_ENABLED=false SITE_URL="$WEB_ORIGIN" RAZONA_BROWSER_TEST=1 NEXT_TELEMETRY_DISABLED=1 API_ORIGIN=http://127.0.0.1:3391
   NODE_ENV=production npm run build -w @serviceapp/web

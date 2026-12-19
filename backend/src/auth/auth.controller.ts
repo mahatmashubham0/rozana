@@ -13,6 +13,7 @@ import {
   Logger,
   HttpCode,
   ConflictException,
+  ServiceUnavailableException,
   BadRequestException,
 } from "@nestjs/common";
 import {
@@ -29,7 +30,7 @@ import { Accounts } from "./services/accounts.service";
 import { EmailDto, LoginDto, RegisterDto, ResetDto } from "./dto";
 import { Sessions, AuthRequest } from "./services/sessions.service";
 import { GoogleLogin } from "./services/google.service";
-import { googleReady, webOrigin } from "../config";
+import { googleReady, recoveryEnabled, webOrigin } from "../config";
 import { OnboardingService } from "../onboarding/onboarding.service";
 
 @ApiTags("Authentication")
@@ -53,7 +54,7 @@ export class AuthController {
   ) {}
 
   @Get("options") options() {
-    return { google: googleReady };
+    return { google: googleReady, passwordRecovery: recoveryEnabled };
   }
 
   @Post("register")
@@ -107,7 +108,10 @@ export class AuthController {
     summary:
       "Request a 30-minute password reset link. Response is independent of account existence.",
   })
+  @ApiResponse({ status: 503, description: "Password recovery is disabled for this preview." })
   forgot(@Body() body: EmailDto) {
+    if (!recoveryEnabled)
+      throw new ServiceUnavailableException("Email recovery is unavailable in this preview.");
     void this.accounts
       .forgot(body.email)
       .catch(() =>

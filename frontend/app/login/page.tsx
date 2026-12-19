@@ -1,6 +1,6 @@
 import { AuthShell } from '@/components/brand';
 import { AccountForm } from '@/components/forms';
-import { googleAvailable } from '@/lib/session';
+import { authOptions } from '@/lib/session';
 
 export default async function Page({
   searchParams,
@@ -8,12 +8,14 @@ export default async function Page({
   searchParams: Promise<{ error?: string }>;
 }) {
   const initial = (await searchParams).error;
+  const options = await authOptions();
   return (
     <AuthShell>
       <AccountForm
         mode="login"
         initial={initial}
-        ready={await googleAvailable()}
+        ready={options.google}
+        recovery={options.recovery}
       />
     </AuthShell>
   );

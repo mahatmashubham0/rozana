@@ -94,13 +94,20 @@ export async function readApi<T>(path: string, back = '/continue'): Promise<T> {
 export function identity(back?: string) {
   return readApi<Profile>('auth/me', back);
 }
-export async function googleAvailable() {
+export async function authOptions() {
   try {
     const res = await fetch(origin + '/api/auth/options', {
       cache: 'no-store',
     });
-    return res.ok && (await res.json()).google === true;
+    if (res.ok) {
+      const options = await res.json();
+      return { google: options.google === true, recovery: options.passwordRecovery !== false };
+    }
   } catch {
-    return false;
+    // Preserve password sign-in even while a sleeping API starts.
   }
+  return { google: false, recovery: true };
+}
+export async function googleAvailable() {
+  return (await authOptions()).google;
 }
