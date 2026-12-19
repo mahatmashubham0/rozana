@@ -1,0 +1,26 @@
+node_modules/
+.next/
+dist/
+.env*
+!.env.example
+*.tsbuildinfo
+*.log
+coverage/
+/backend/.mail/
+.next-browser/
+
+# Hosting state, private credentials and database exports
+.netlify/
+.render/
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.backup
+*.sqlite*
+.npmrc
+.envrc
+.DS_Store

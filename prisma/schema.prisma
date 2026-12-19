@@ -1,0 +1,1554 @@
+// Shared database. Tenant-owned references include tenantId to prevent cross-business links.
+generator client {
+  previewFeatures = ["views"]
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  OWNER
+  MANAGER
+  ACCOUNTANT
+  DELIVERY
+}
+
+enum LeavePolicy {
+  DISABLED
+  AUTOMATIC
+  APPROVAL_REQUIRED
+}
+
+enum ExtensionRule {
+  NONE
+  PER_LEAVE_DAY
+  PER_SKIPPED_SLOT
+}
+
+enum CutoffMode {
+  DISABLED
+  BEFORE_SLOT
+  LOCAL_CLOCK
+}
+
+enum Pricing {
+  PER_DELIVERY
+  FIXED_PERIOD
+  PREPAID_UNITS
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ONE_TIME
+}
+
+enum RequestState {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum SubscriptionState {
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+enum ServiceState {
+  SCHEDULED
+  SKIPPED
+  ON_LEAVE
+  CANCELLED
+  FAILED
+  DELIVERED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+}
+
+enum InvoiceState {
+  DRAFT
+  ISSUED
+  PARTIAL
+  PAID
+  VOID
+}
+
+enum ChargeKind {
+  DELIVERY
+  PLAN_PERIOD
+  EXTRA
+  DISCOUNT
+}
+
+enum TicketState {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum LinkState {
+  PENDING
+  ACTIVE
+  REJECTED
+  UNLINKED
+}
+
+enum InviteState {
+  PENDING
+  CLAIMED
+  REVOKED
+  EXPIRED
+}
+
+enum PlatformPlanState {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum SignupIntent {
+  VENDOR
+  CUSTOMER
+}
+
+enum PlanCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum MealPreference {
+  VEG
+  NON_VEG
+  CUSTOM
+}
+
+model User {
+  favorites           StoreFavorite[]
+  customerPreferences Json?
+  unitEntries         UnitEntry[]
+  installments        Installment[]
+  signupIntent        SignupIntent?
+  customerAddress     String?
+  customerCity        String?
+  customerReadyAt     DateTime?            @db.Timestamptz(3)
+  id                  String               @id @default(uuid()) @db.Uuid
+  createdAt           DateTime             @default(dbgenerated("CURRENT_TIMESTAMP")) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  email               String               @unique
+  name                String
+  phone               String?
+  isPlatformAdmin     Boolean              @default(dbgenerated("false"))
+  disabledAt          DateTime?            @db.Timestamptz(3)
+  authAccounts        AuthAccount[]
+  sessions            Session[]
+  memberships         Membership[]
+  customerLinks       CustomerLink[]
+  invites             Invite[]
+  ticketMessages      TicketMessage[]
+  notifications       Notification[]
+  userDevices         UserDevice[]
+  auditLogs           AuditLog[]
+  emailVerifiedAt     DateTime?            @db.Timestamptz(3)
+  resetTokens         PasswordResetToken[]
+}
+
+model AuthAccount {
+  id           String   @id @default(uuid()) @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  provider     String
+  subject      String
+  passwordHash String?
+  userId       String   @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
+model Session {
+  accessHash      String?   @unique
+  accessExpiresAt DateTime? @db.Timestamptz(3)
+  lastUsedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  userAgent       String?   @db.VarChar(240)
+  id              String    @id @default(uuid()) @db.Uuid
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  tokenHash       String    @unique
+  expiresAt       DateTime  @db.Timestamptz(3)
+  revokedAt       DateTime? @db.Timestamptz(3)
+  userId          String    @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model BusinessType {
+  /// A null slug keeps an internal business type out of public discovery.
+  publicSlug    String?   @unique
+  publicName    String?
+  publicSummary String?
+  imageKey      String?
+  displayOrder  Int       @default(100)
+  id            String    @id @default(uuid()) @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  /// Launch sequence TIFFIN, RO_WATER, MILK. Further types are data.
+  code          String    @unique
+  name          String
+  enabled       Boolean   @default(false)
+  tenants       Tenant[]
+  services      Service[]
+  plans         Plan[]
+}
+
+model Tenant {
+  marketImages         StoreImage[]
+  storeFavorites       StoreFavorite[]
+  storefront           Storefront?
+  logo                 String?
+  id                   String               @id @default(uuid()) @db.Uuid
+  createdAt            DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(3)
+  businessName         String
+  ownerName            String
+  phone                String
+  email                String?
+  address              String
+  area                 String?
+  city                 String?
+  gstNumber            String?
+  upiId                String?
+  notes                String?
+  joinCode             String               @unique
+  timezone             String               @default("Asia/Kolkata")
+  currency             String               @default("INR") @db.Char(3)
+  archivedAt           DateTime?            @db.Timestamptz(3)
+  primaryTypeId        String               @db.Uuid
+  primaryType          BusinessType         @relation(fields: [primaryTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memberships          Membership[]
+  tenantPolicy         TenantPolicy?
+  customers            Customer[]
+  customerLinks        CustomerLink[]
+  invites              Invite[]
+  openingBalances      OpeningBalance[]
+  historicalPayments   HistoricalPayment[]
+  services             Service[]
+  serviceSlots         ServiceSlot[]
+  plans                Plan[]
+  planItems            PlanItem[]
+  subscriptions        Subscription[]
+  usageSnapshots       OpeningUsage[]
+  subscriptionItems    SubscriptionItem[]
+  schedules            Schedule[]
+  leaveRequests        LeaveRequest[]
+  occurrences          Occurrence[]
+  quantityRequests     QuantityRequest[]
+  routes               Route[]
+  routeStops           RouteStop[]
+  deliveries           Delivery[]
+  menus                Menu[]
+  menuItems            MenuItem[]
+  weeklyMenus          WeeklyMenu[]
+  weeklyMenuItems      WeeklyMenuItem[]
+  holidays             VendorHoliday[]
+  attendanceEntries    Attendance[]
+  invoices             Invoice[]
+  charges              Charge[]
+  payments             Payment[]
+  paymentAllocations   PaymentAllocation[]
+  refunds              Refund[]
+  expenses             Expense[]
+  tickets              Ticket[]
+  ticketMessages       TicketMessage[]
+  notifications        Notification[]
+  auditLogs            AuditLog[]
+  tenantSubscriptions  TenantSubscription[]
+  saasInvoices         SaasInvoice[]
+  saasPayments         SaasPayment[]
+  subscriptionEvents   SubscriptionEvent[]
+  historicalDeliveries HistoricalDelivery[]
+
+  @@index([primaryTypeId])
+}
+
+model Membership {
+  id            String     @id @default(uuid()) @db.Uuid
+  tenantId      String     @db.Uuid
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @db.Timestamptz(3)
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role          MemberRole
+  deactivatedAt DateTime?  @db.Timestamptz(3)
+  userId        String     @db.Uuid
+  user          User       @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  routes        Route[]
+  deliveries    Delivery[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, userId])
+  @@index([userId, deactivatedAt])
+}
+
+model TenantPolicy {
+  autoBilling        Frequency?
+  expiryNoticeDays   Int           @default(7)
+  /// Optional per-meal local minute of day overrides.
+  breakfastCutoff    Int?
+  lunchCutoff        Int?
+  dinnerCutoff       Int?
+  id                 String        @id @default(uuid()) @db.Uuid
+  tenantId           String        @db.Uuid
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  tenant             Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// BEFORE_SLOT uses leadMinutes. LOCAL_CLOCK uses clockMinute and daysBefore.
+  skipMode           CutoffMode
+  leadMinutes        Int?
+  clockMinute        Int?
+  daysBefore         Int?
+  leavePolicy        LeavePolicy
+  leaveNoticeHours   Int?
+  maxLeaveDays       Int?
+  extensionRule      ExtensionRule
+  extensionLimitDays Int?
+
+  @@unique([tenantId])
+}
+
+model Customer {
+  /// Per-unit defaults apply to future service only.
+  unitRate        Decimal?        @db.Decimal(16, 2)
+  defaultQuantity Decimal         @default(1) @db.Decimal(12, 3)
+  /// Generated by PostgreSQL. Archived profiles retain their contact keys.
+  phoneKey        String?         @default(dbgenerated())
+  emailKey        String?         @default(dbgenerated())
+  isActive        Boolean         @default(true)
+  id              String          @id @default(uuid()) @db.Uuid
+  tenantId        String          @db.Uuid
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name            String
+  email           String?
+  phone           String?
+  address         String?
+  area            String?
+  notes           String?
+  onVacation      Boolean         @default(false)
+  archivedAt      DateTime?       @db.Timestamptz(3)
+  /// Stable vendor-local identifier for repeat imports.
+  externalKey     String?
+  /// First eligible date for new operational charges and payments.
+  liveFrom        DateTime        @db.Date
+  customerLink    CustomerLink?
+  invites         Invite[]
+  openingBalance  OpeningBalance?
+  subscriptions   Subscription[]
+  routeStops      RouteStop[]
+  invoices        Invoice[]
+  charges         Charge[]
+  payments        Payment[]
+  tickets         Ticket[]
+  serviceStart    DateTime?       @db.Date
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, externalKey])
+  @@unique([tenantId, phoneKey])
+  @@unique([tenantId, emailKey])
+  @@unique([tenantId, id, liveFrom])
+  @@index([tenantId, archivedAt, createdAt, id])
+  @@index([tenantId, area])
+  @@index([tenantId, name])
+}
+
+model CustomerLink {
+  marketRequests MarketRequest[]
+  id             String          @id @default(uuid()) @db.Uuid
+  tenantId       String          @db.Uuid
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status         LinkState       @default(PENDING)
+  respondedAt    DateTime?       @db.Timestamptz(3)
+  customerId     String?         @db.Uuid
+  customer       Customer?       @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  userId         String          @db.Uuid
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, userId])
+  @@unique([tenantId, customerId])
+  @@index([userId, status])
+  @@index([tenantId, status, createdAt])
+}
+
+model Invite {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tokenHash   String      @unique
+  expiresAt   DateTime    @db.Timestamptz(3)
+  status      InviteState @default(PENDING)
+  claimedAt   DateTime?   @db.Timestamptz(3)
+  customerId  String      @db.Uuid
+  customer    Customer    @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  claimedById String?     @db.Uuid
+  claimedBy   User?       @relation(fields: [claimedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, customerId, status])
+  @@index([claimedById])
+}
+
+model OpeningBalance {
+  /// Signed position before the imported plan and listed receipts.
+  priorBalance         Decimal              @default(0) @db.Decimal(16, 2)
+  liveFrom             DateTime             @db.Date
+  id                   String               @id @default(uuid()) @db.Uuid
+  tenantId             String               @db.Uuid
+  createdAt            DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(3)
+  tenant               Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// A single signed net position as of the end of the day before Customer.liveFrom.
+  /// Positive = pending dues, negative = advance. Never add these dues again as an invoice.
+  netAmount            Decimal              @db.Decimal(16, 2)
+  sourceKey            String
+  customerId           String               @db.Uuid
+  customer             Customer             @relation(fields: [tenantId, customerId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  historicalPayments   HistoricalPayment[]
+  historicalDeliveries HistoricalDelivery[]
+
+  @@unique([tenantId, customerId])
+  @@unique([tenantId, customerId, liveFrom])
+  @@unique([tenantId, sourceKey])
+  @@unique([tenantId, id, liveFrom])
+}
+
+model HistoricalPayment {
+  id        String         @id @default(uuid()) @db.Uuid
+  tenantId  String         @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Informational receipt only. Cannot participate in PaymentAllocation.
+  sourceKey String
+  paidOn    DateTime?      @db.Date
+  amount    Decimal        @db.Decimal(16, 2)
+  method    PaymentMethod?
+  reference String?
+  openingId String         @db.Uuid
+  opening   OpeningBalance @relation(fields: [tenantId, openingId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  liveFrom  DateTime       @db.Date
+
+  @@unique([tenantId, openingId, sourceKey])
+}
+
+model Service {
+  unitEntries       UnitEntry[]
+  id                String             @id @default(uuid()) @db.Uuid
+  tenantId          String             @db.Uuid
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name              String
+  unit              String
+  quantityStep      Decimal            @db.Decimal(12, 3)
+  baseRate          Decimal            @db.Decimal(16, 2)
+  archivedAt        DateTime?          @db.Timestamptz(3)
+  businessTypeId    String             @db.Uuid
+  businessType      BusinessType       @relation(fields: [businessTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  planItems         PlanItem[]
+  subscriptionItems SubscriptionItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@index([businessTypeId])
+}
+
+model ServiceSlot {
+  id                String             @id @default(uuid()) @db.Uuid
+  tenantId          String             @db.Uuid
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name              String
+  startMinute       Int
+  planItems         PlanItem[]
+  subscriptionItems SubscriptionItem[]
+  leaveRequests     LeaveRequest[]
+  menus             Menu[]
+  weeklyMenus       WeeklyMenu[]
+  holidays          VendorHoliday[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+}
+
+model Plan {
+  marketRequests   MarketRequest[]
+  listing          ListedPlan?
+  creditPolicy     Json?
+  automaticUnits   Boolean         @default(false)
+  id               String          @id @default(uuid()) @db.Uuid
+  tenantId         String          @db.Uuid
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name             String
+  description      String?
+  cadence          PlanCadence     @default(MONTHLY)
+  pricing          Pricing
+  billingFrequency Frequency
+  price            Decimal         @db.Decimal(16, 2)
+  includedUnits    Decimal?        @db.Decimal(12, 3)
+  validityDays     Int?
+  deliveryDays     Int[]           @default([1, 2, 3, 4, 5, 6, 7])
+  mealPreference   MealPreference  @default(VEG)
+  customPreference String?
+  businessTypeId   String?         @db.Uuid
+  businessType     BusinessType?   @relation(fields: [businessTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedAt       DateTime?       @db.Timestamptz(3)
+  planItems        PlanItem[]
+  subscriptions    Subscription[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, archivedAt, createdAt])
+  @@index([businessTypeId])
+}
+
+model PlanItem {
+  credits   Decimal?    @db.Decimal(12, 3)
+  id        String      @id @default(uuid()) @db.Uuid
+  tenantId  String      @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  quantity  Decimal     @db.Decimal(12, 3)
+  unitRate  Decimal     @db.Decimal(16, 2)
+  planId    String      @db.Uuid
+  plan      Plan        @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  serviceId String      @db.Uuid
+  service   Service     @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  slotId    String      @db.Uuid
+  slot      ServiceSlot @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, planId, serviceId, slotId])
+  @@index([tenantId, serviceId])
+  @@index([tenantId, slotId])
+}
+
+model Subscription {
+  marketRequest          MarketRequest?
+  creditTerms            Json?
+  unitEntries            UnitEntry[]
+  installments           Installment[]
+  /// Inclusive end of the last cycle billed before onboarding, including prepaid coverage.
+  billedThroughAtOpening DateTime?           @db.Date
+  includedUnits          Decimal?            @db.Decimal(12, 3)
+  id                     String              @id @default(uuid()) @db.Uuid
+  tenantId               String              @db.Uuid
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  tenant                 Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceKey              String?
+  originalStart          DateTime            @db.Date
+  originalEnd            DateTime?           @db.Date
+  /// Effective end may change after leave or extension.
+  effectiveEnd           DateTime?           @db.Date
+  status                 SubscriptionState
+  pricing                Pricing
+  billingFrequency       Frequency
+  agreedPrice            Decimal             @db.Decimal(16, 2)
+  mealPreference         MealPreference      @default(VEG)
+  customPreference       String?
+  notes                  String?
+  pausedOn               DateTime?           @db.Date
+  customerId             String              @db.Uuid
+  customer               Customer            @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  planId                 String?             @db.Uuid
+  plan                   Plan?               @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  openingUsage           OpeningUsage?
+  subscriptionItems      SubscriptionItem[]
+  leaveRequests          LeaveRequest[]
+  charges                Charge[]
+  events                 SubscriptionEvent[]
+  renewedFromId          String?             @db.Uuid
+  renewedFrom            Subscription?       @relation("Renewal", fields: [tenantId, customerId, renewedFromId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  renewal                Subscription?       @relation("Renewal")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, customerId, sourceKey])
+  @@unique([tenantId, customerId, id])
+  @@unique([tenantId, customerId, renewedFromId])
+  @@index([tenantId, status, effectiveEnd])
+  @@index([tenantId, planId])
+}
+
+model OpeningUsage {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Whole meal counts for Tiffin, decimal units for other services.
+  /// remainingUnits is derived as totalUnits minus consumedUnits at cutover.
+  totalUnits     Decimal      @db.Decimal(12, 3)
+  consumedUnits  Decimal      @db.Decimal(12, 3)
+  subscriptionId String       @db.Uuid
+  subscription   Subscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, subscriptionId])
+}
+
+model SubscriptionItem {
+  credits        Decimal?     @db.Decimal(12, 3)
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  quantity       Decimal      @db.Decimal(12, 3)
+  unitRate       Decimal      @db.Decimal(16, 2)
+  subscriptionId String       @db.Uuid
+  subscription   Subscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  serviceId      String       @db.Uuid
+  service        Service      @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  slotId         String       @db.Uuid
+  slot           ServiceSlot  @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  schedules      Schedule[]
+  occurrences    Occurrence[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, subscriptionId, serviceId, slotId])
+  @@unique([tenantId, subscriptionId, id])
+  @@index([tenantId, serviceId])
+  @@index([tenantId, slotId])
+}
+
+model Schedule {
+  id        String           @id @default(uuid()) @db.Uuid
+  tenantId  String           @db.Uuid
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// ISO weekday 1 to 7. Daily service has seven rows.
+  weekday   Int
+  itemId    String           @db.Uuid
+  item      SubscriptionItem @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, itemId, weekday])
+}
+
+model LeaveRequest {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startsOn       DateTime     @db.Date
+  endsOn         DateTime     @db.Date
+  reason         String?
+  status         RequestState @default(PENDING)
+  extensionDays  Int          @default(0)
+  respondedAt    DateTime?    @db.Timestamptz(3)
+  subscriptionId String       @db.Uuid
+  subscription   Subscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  slotId         String?      @db.Uuid
+  slot           ServiceSlot? @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, status, startsOn])
+  @@index([tenantId, subscriptionId, startsOn])
+  @@index([tenantId, slotId])
+}
+
+model Occurrence {
+  /// Zero identifies the current slot. Earlier immutable confirmations are retained on negative revisions.
+  revision           Int                 @default(0)
+  cancellationReason String?
+  rateSnapshot       Decimal?            @db.Decimal(16, 2)
+  unitEntries        UnitEntry[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  tenantId           String              @db.Uuid
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  serviceDate        DateTime            @db.Date
+  plannedQuantity    Decimal             @db.Decimal(12, 3)
+  status             ServiceState        @default(SCHEDULED)
+  itemId             String              @db.Uuid
+  item               SubscriptionItem    @relation(fields: [tenantId, subscriptionId, itemId], references: [tenantId, subscriptionId, id], onDelete: Restrict, onUpdate: Restrict)
+  quantityRequests   QuantityRequest[]
+  delivery           Delivery?
+  attendance         Attendance?
+  subscriptionId     String              @db.Uuid
+  events             SubscriptionEvent[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, itemId, serviceDate, revision])
+  @@unique([tenantId, subscriptionId, id])
+  @@unique([tenantId, subscriptionId, serviceDate, id])
+  @@index([tenantId, serviceDate, status])
+}
+
+model QuantityRequest {
+  id                String       @id @default(uuid()) @db.Uuid
+  tenantId          String       @db.Uuid
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+  tenant            Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originalQuantity  Decimal      @db.Decimal(12, 3)
+  requestedQuantity Decimal      @db.Decimal(12, 3)
+  status            RequestState @default(PENDING)
+  note              String?
+  respondedAt       DateTime?    @db.Timestamptz(3)
+  occurrenceId      String       @db.Uuid
+  occurrence        Occurrence   @relation(fields: [tenantId, occurrenceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, occurrenceId])
+}
+
+model Route {
+  archivedAt   DateTime?   @db.Timestamptz(3)
+  id           String      @id @default(uuid()) @db.Uuid
+  tenantId     String      @db.Uuid
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name         String
+  area         String?
+  assignedToId String?     @db.Uuid
+  assignedTo   Membership? @relation(fields: [tenantId, assignedToId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  routeStops   RouteStop[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, assignedToId])
+}
+
+model RouteStop {
+  removedAt  DateTime?  @db.Timestamptz(3)
+  id         String     @id @default(uuid()) @db.Uuid
+  tenantId   String     @db.Uuid
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  position   Int
+  routeId    String     @db.Uuid
+  route      Route      @relation(fields: [tenantId, routeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  customerId String     @db.Uuid
+  customer   Customer   @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  deliveries Delivery[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, routeId, position])
+  @@index([tenantId, customerId])
+}
+
+model Delivery {
+  review         StoreReview?
+  debit          UnitEntry?
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operationKey   String
+  actualQuantity Decimal      @db.Decimal(12, 3)
+  unitRate       Decimal      @db.Decimal(16, 2)
+  deliveredAt    DateTime     @db.Timestamptz(3)
+  notes          String?
+  proofUrl       String?
+  occurrenceId   String       @db.Uuid
+  occurrence     Occurrence   @relation(fields: [tenantId, subscriptionId, serviceDate, occurrenceId], references: [tenantId, subscriptionId, serviceDate, id], onDelete: Restrict, onUpdate: Restrict)
+  staffId        String?      @db.Uuid
+  staff          Membership?  @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stopId         String?      @db.Uuid
+  stop           RouteStop?   @relation(fields: [tenantId, stopId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  charge         Charge?
+  /// Included units consumed, excluding separately charged extras.
+  unitsDebited   Decimal      @default(0) @db.Decimal(12, 3)
+  subscriptionId String       @db.Uuid
+  serviceDate    DateTime     @db.Date
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, operationKey])
+  @@unique([tenantId, subscriptionId, serviceDate, id])
+  @@unique([tenantId, subscriptionId, serviceDate, occurrenceId])
+  @@index([tenantId, createdAt(sort: Desc)], map: "delivery_activity_dashboard")
+  @@index([tenantId, deliveredAt])
+  @@index([tenantId, staffId])
+  @@index([tenantId, stopId])
+}
+
+model Menu {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  serviceDate DateTime    @db.Date
+  name        String
+  slotId      String      @db.Uuid
+  slot        ServiceSlot @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  menuItems   MenuItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, slotId, serviceDate])
+  @@index([tenantId, serviceDate])
+}
+
+model MenuItem {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @db.Uuid
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name        String
+  description String?
+  preference  MealPreference @default(VEG)
+  customLabel String?
+  sortOrder   Int            @default(0)
+  menuId      String         @db.Uuid
+  menu        Menu           @relation(fields: [tenantId, menuId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, menuId])
+}
+
+model WeeklyMenu {
+  id        String           @id @default(uuid()) @db.Uuid
+  tenantId  String           @db.Uuid
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  weekday   Int
+  name      String
+  slotId    String           @db.Uuid
+  slot      ServiceSlot      @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "WeeklyMenu_slot_fkey")
+  items     WeeklyMenuItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, slotId, weekday])
+  @@index([tenantId, weekday])
+}
+
+model WeeklyMenuItem {
+  id           String         @id @default(uuid()) @db.Uuid
+  tenantId     String         @db.Uuid
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  tenant       Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name         String
+  description  String?
+  preference   MealPreference @default(VEG)
+  customLabel  String?
+  sortOrder    Int            @default(0)
+  weeklyMenuId String         @db.Uuid
+  weeklyMenu   WeeklyMenu     @relation(fields: [tenantId, weeklyMenuId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "WeeklyMenuItem_menu_fkey")
+
+  @@index([tenantId, weeklyMenuId])
+}
+
+model VendorHoliday {
+  id           String       @id @default(uuid()) @db.Uuid
+  tenantId     String       @db.Uuid
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  holidayDate  DateTime     @db.Date
+  slotId       String?      @db.Uuid
+  slot         ServiceSlot? @relation(fields: [tenantId, slotId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "VendorHoliday_slot_fkey")
+  name         String
+  extendExpiry Boolean      @default(true)
+
+  @@index([tenantId, holidayDate])
+  @@index([tenantId, slotId])
+}
+
+model Attendance {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String     @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recordedAt   DateTime   @db.Timestamptz(3)
+  viaQr        Boolean    @default(false)
+  occurrenceId String     @db.Uuid
+  occurrence   Occurrence @relation(fields: [tenantId, occurrenceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, occurrenceId])
+}
+
+model Invoice {
+  appliedCredit      Decimal             @default(0) @db.Decimal(16, 2)
+  id                 String              @id @default(uuid()) @db.Uuid
+  tenantId           String              @db.Uuid
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number             String
+  periodStart        DateTime            @db.Date
+  periodEnd          DateTime            @db.Date
+  dueDate            DateTime            @db.Date
+  status             InvoiceState        @default(DRAFT)
+  pdfUrl             String?
+  customerId         String              @db.Uuid
+  customer           Customer            @relation(fields: [tenantId, customerId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  liveFrom           DateTime            @db.Date
+  charges            Charge[]
+  paymentAllocations PaymentAllocation[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, customerId, id])
+  @@index([tenantId, customerId, periodStart])
+  @@index([tenantId, status, dueDate])
+}
+
+model Charge {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// A posted charge is also its optional invoice line. One source cannot be invoiced twice.
+  sourceKey      String
+  kind           ChargeKind
+  serviceDate    DateTime      @db.Date
+  description    String
+  quantity       Decimal       @db.Decimal(12, 3)
+  unitRate       Decimal       @db.Decimal(16, 2)
+  amount         Decimal       @db.Decimal(16, 2)
+  customerId     String        @db.Uuid
+  customer       Customer      @relation(fields: [tenantId, customerId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  subscriptionId String?       @db.Uuid
+  subscription   Subscription? @relation(fields: [tenantId, customerId, subscriptionId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  deliveryId     String?       @db.Uuid
+  delivery       Delivery?     @relation(fields: [tenantId, subscriptionId, serviceDate, deliveryId], references: [tenantId, subscriptionId, serviceDate, id], onDelete: Restrict, onUpdate: Restrict)
+  invoiceId      String?       @db.Uuid
+  invoice        Invoice?      @relation(fields: [tenantId, customerId, invoiceId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  liveFrom       DateTime      @db.Date
+  /// Required inclusive coverage end for PLAN_PERIOD.
+  periodEnd      DateTime?     @db.Date
+
+  @@unique([tenantId, sourceKey])
+  @@unique([tenantId, subscriptionId, serviceDate, deliveryId])
+  @@index([tenantId, customerId, serviceDate])
+  @@index([tenantId, serviceDate])
+  @@index([tenantId, customerId, invoiceId])
+  @@index([tenantId, customerId, subscriptionId])
+}
+
+model Payment {
+  installment           Installment?
+  id                    String              @id @default(uuid()) @db.Uuid
+  tenantId              String              @db.Uuid
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
+  tenant                Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operationKey          String
+  paidOn                DateTime            @db.Date
+  amount                Decimal             @db.Decimal(16, 2)
+  method                PaymentMethod
+  reference             String?
+  notes                 String?
+  customerId            String              @db.Uuid
+  customer              Customer            @relation(fields: [tenantId, customerId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  liveFrom              DateTime            @db.Date
+  paymentAllocations    PaymentAllocation[]
+  refunds               Refund[]
+  /// Optional bank or gateway transaction ID, distinct from free-form notes.
+  externalTransactionId String?
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, operationKey])
+  @@unique([tenantId, customerId, id])
+  @@unique([tenantId, method, externalTransactionId])
+  @@index([tenantId, createdAt(sort: Desc)], map: "payment_activity_dashboard")
+  @@index([tenantId, customerId, paidOn])
+  @@index([tenantId, paidOn])
+}
+
+model PaymentAllocation {
+  released   Decimal  @default(0) @db.Decimal(16, 2)
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customerId String   @db.Uuid
+  amount     Decimal  @db.Decimal(16, 2)
+  paymentId  String   @db.Uuid
+  payment    Payment  @relation(fields: [tenantId, customerId, paymentId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoiceId  String   @db.Uuid
+  invoice    Invoice  @relation(fields: [tenantId, customerId, invoiceId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, paymentId, invoiceId])
+  @@index([tenantId, customerId, invoiceId])
+  @@index([tenantId, customerId, paymentId])
+}
+
+model Refund {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operationKey String
+  amount       Decimal  @db.Decimal(16, 2)
+  reason       String
+  paymentId    String   @db.Uuid
+  payment      Payment  @relation(fields: [tenantId, paymentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, operationKey])
+  @@index([tenantId, paymentId])
+}
+
+model Expense {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  incurredOn DateTime @db.Date
+  category   String
+  amount     Decimal  @db.Decimal(16, 2)
+  notes      String?
+
+  @@index([tenantId, incurredOn])
+}
+
+model Ticket {
+  request        Json?
+  decision       String?
+  id             String          @id @default(uuid()) @db.Uuid
+  tenantId       String          @db.Uuid
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category       String
+  subject        String
+  message        String
+  status         TicketState     @default(OPEN)
+  resolvedAt     DateTime?       @db.Timestamptz(3)
+  customerId     String          @db.Uuid
+  customer       Customer        @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  ticketMessages TicketMessage[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, customerId, createdAt])
+}
+
+model TicketMessage {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  body          String
+  attachmentUrl String?
+  ticketId      String   @db.Uuid
+  ticket        Ticket   @relation(fields: [tenantId, ticketId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  authorId      String   @db.Uuid
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, ticketId, createdAt])
+  @@index([authorId])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  eventKey  String
+  type      String
+  title     String
+  message   String
+  readAt    DateTime? @db.Timestamptz(3)
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, userId, eventKey])
+  @@index([tenantId, userId, createdAt])
+  @@index([userId])
+}
+
+model UserDevice {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  token     String   @unique
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  operationKey String?
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action       String
+  entityType   String
+  entityId     String
+  details      Json?
+  actorId      String?  @db.Uuid
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, operationKey])
+  @@index([tenantId, createdAt])
+  @@index([actorId])
+}
+
+model SaasPlan {
+  id                  String               @id @default(uuid()) @db.Uuid
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  name                String               @unique
+  price               Decimal              @db.Decimal(16, 2)
+  billingFrequency    Frequency
+  features            Json
+  tenantSubscriptions TenantSubscription[]
+}
+
+model TenantSubscription {
+  id           String            @id @default(uuid()) @db.Uuid
+  tenantId     String            @db.Uuid
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  tenant       Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startsAt     DateTime          @db.Timestamptz(3)
+  endsAt       DateTime?         @db.Timestamptz(3)
+  status       PlatformPlanState
+  planId       String            @db.Uuid
+  plan         SaasPlan          @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  saasInvoices SaasInvoice[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status])
+  @@index([planId])
+}
+
+model SaasInvoice {
+  id             String             @id @default(uuid()) @db.Uuid
+  tenantId       String             @db.Uuid
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @db.Timestamptz(3)
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number         String             @unique
+  amount         Decimal            @db.Decimal(16, 2)
+  dueOn          DateTime           @db.Date
+  status         InvoiceState
+  subscriptionId String             @db.Uuid
+  subscription   TenantSubscription @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  saasPayments   SaasPayment[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, subscriptionId])
+}
+
+model SaasPayment {
+  id               String      @id @default(uuid()) @db.Uuid
+  tenantId         String      @db.Uuid
+  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
+  tenant           Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  gatewayReference String      @unique
+  amount           Decimal     @db.Decimal(16, 2)
+  paidAt           DateTime    @db.Timestamptz(3)
+  invoiceId        String      @db.Uuid
+  invoice          SaasInvoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, invoiceId])
+}
+
+enum SubscriptionAction {
+  PAUSE
+  RESUME
+  SKIP
+  CANCEL
+  RENEW
+  EXTEND
+}
+
+model SubscriptionEvent {
+  id             String             @id @default(uuid()) @db.Uuid
+  tenantId       String             @db.Uuid
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscriptionId String             @db.Uuid
+  subscription   Subscription       @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  occurrenceId   String?            @db.Uuid
+  occurrence     Occurrence?        @relation(fields: [tenantId, subscriptionId, occurrenceId], references: [tenantId, subscriptionId, id], onDelete: Restrict, onUpdate: Restrict)
+  action         SubscriptionAction
+  effectiveOn    DateTime           @db.Date
+  operationKey   String
+  reason         String?
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([tenantId, operationKey])
+  @@index([tenantId, subscriptionId, effectiveOn])
+}
+
+/// Archived legacy history is separate from billable occurrences and deliveries.
+model HistoricalDelivery {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @db.Uuid
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  openingId   String         @db.Uuid
+  opening     OpeningBalance @relation(fields: [tenantId, openingId, liveFrom], references: [tenantId, id, liveFrom], onDelete: Restrict, onUpdate: Restrict)
+  liveFrom    DateTime       @db.Date
+  sourceKey   String
+  serviceDate DateTime       @db.Date
+  description String
+  quantity    Decimal        @db.Decimal(12, 3)
+  unitRate    Decimal        @db.Decimal(16, 2)
+  delivered   Boolean
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([tenantId, openingId, sourceKey])
+  @@index([tenantId, openingId, serviceDate])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, expiresAt])
+}
+
+enum UnitKind {
+  RESTORE
+  GRANT
+  RESERVE
+  RELEASE
+  CONSUME
+  ADJUST
+  EXPIRE
+  CARRY
+}
+
+enum Settlement {
+  PENDING
+  SUCCESSFUL
+  FAILED
+}
+
+/// Immutable signed quantities. Reservation events change only the held quantity.
+model UnitEntry {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  customerId     String       @db.Uuid
+  subscriptionId String       @db.Uuid
+  serviceId      String       @db.Uuid
+  unit           String
+  kind           UnitKind
+  units          Decimal      @db.Decimal(12, 3)
+  extraPaise     BigInt       @default(0)
+  quantity       Decimal?     @db.Decimal(12, 3)
+  occurrenceId   String?      @db.Uuid
+  deliveryId     String?      @db.Uuid
+  serviceDate    DateTime     @db.Date
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  operationKey   String
+  reason         String
+  actorId        String?      @db.Uuid
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription   Subscription @relation(fields: [tenantId, customerId, subscriptionId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  service        Service      @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  occurrence     Occurrence?  @relation(fields: [tenantId, subscriptionId, serviceDate, occurrenceId], references: [tenantId, subscriptionId, serviceDate, id], onDelete: Restrict, onUpdate: Restrict)
+  delivery       Delivery?    @relation(fields: [tenantId, subscriptionId, serviceDate, deliveryId], references: [tenantId, subscriptionId, serviceDate, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, operationKey])
+  @@unique([tenantId, subscriptionId, serviceDate, deliveryId])
+  @@index([tenantId, subscriptionId, kind])
+  @@index([tenantId, customerId, createdAt])
+  @@index([tenantId, serviceId])
+  @@index([actorId])
+}
+
+/// Settlement intent. Only a verified successful attempt points to a posted receipt.
+model Installment {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  subscriptionId String        @db.Uuid
+  customerId     String        @db.Uuid
+  operationKey   String
+  amountPaise    BigInt
+  method         PaymentMethod
+  reference      String
+  status         Settlement    @default(PENDING)
+  paymentId      String?       @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  decidedAt      DateTime?     @db.Timestamptz(3)
+  actorId        String        @db.Uuid
+  actor          User          @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription   Subscription  @relation(fields: [tenantId, customerId, subscriptionId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+  payment        Payment?      @relation(fields: [tenantId, customerId, paymentId], references: [tenantId, customerId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, customerId, paymentId])
+  @@unique([tenantId, operationKey])
+  @@index([tenantId, subscriptionId, createdAt])
+  @@index([tenantId, status])
+  @@index([actorId])
+}
+
+/// Reference geography only. These rows never imply vendor coverage.
+model City {
+  id         String     @id @default(uuid()) @db.Uuid
+  slug       String     @unique
+  name       String
+  state      String
+  localities Locality[]
+
+  @@unique([state, name])
+}
+
+model Locality {
+  marketRequests MarketRequest[]
+  stores         Storefront[]
+  coverage       StoreCoverage[]
+  id             String          @id @default(uuid()) @db.Uuid
+  cityId         String          @db.Uuid
+  city           City            @relation(fields: [cityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  slug           String
+  name           String
+  pincode        String          @db.VarChar(6)
+  latitude       Float
+  longitude      Float
+
+  @@unique([cityId, slug])
+  @@index([pincode])
+  @@index([latitude, longitude])
+}
+
+enum StoreStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  SUSPENDED
+}
+
+/// Explicit publication data, separate from private business profiles.
+model Storefront {
+  hours          String          @default("")
+  menuIds        String[]        @default([]) @db.Uuid
+  tenantId       String          @id @db.Uuid
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status         StoreStatus     @default(DRAFT)
+  approvedAt     DateTime?       @db.Timestamptz(3)
+  slug           String          @unique
+  name           String
+  description    String
+  cover          String?
+  logo           String?
+  gallery        String[]        @default([])
+  cuisines       String[]        @default([])
+  searchTerms    String          @default("")
+  localityId     String          @db.Uuid
+  locality       Locality        @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  latitude       Float
+  longitude      Float
+  radiusMeters   Int
+  paymentOptions String[]        @default([])
+  policies       Json            @default("{}")
+  menu           Json            @default("[]")
+  faqs           Json            @default("[]")
+  accepting      Boolean         @default(false)
+  featured       Boolean         @default(false)
+  isDemo         Boolean         @default(false)
+  coverage       StoreCoverage[]
+  listings       ListedPlan[]
+  reviews        StoreReview[]
+
+  @@index([localityId, status])
+}
+
+model StoreCoverage {
+  tenantId   String     @db.Uuid
+  store      Storefront @relation(fields: [tenantId], references: [tenantId], onDelete: Restrict, onUpdate: Restrict)
+  localityId String     @db.Uuid
+  locality   Locality   @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, localityId])
+  @@index([localityId, tenantId])
+}
+
+model ListedPlan {
+  tenantId   String     @db.Uuid
+  store      Storefront @relation(fields: [tenantId], references: [tenantId], onDelete: Restrict, onUpdate: Restrict)
+  planId     String     @db.Uuid
+  plan       Plan       @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  approvedAt DateTime?  @db.Timestamptz(3)
+  product    String
+
+  @@id([tenantId, planId])
+}
+
+model StoreReview {
+  tenantId   String     @db.Uuid
+  store      Storefront @relation(fields: [tenantId], references: [tenantId], onDelete: Restrict, onUpdate: Restrict)
+  deliveryId String     @db.Uuid
+  delivery   Delivery   @relation(fields: [tenantId, deliveryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  rating     Int
+  body       String
+  approvedAt DateTime?  @db.Timestamptz(3)
+
+  @@id([tenantId, deliveryId])
+  @@index([tenantId, approvedAt])
+}
+
+view PublicStore {
+  hours          String
+  revision       DateTime       @db.Timestamptz(3)
+  storeKey       String         @unique @db.Uuid
+  slug           String         @unique
+  name           String
+  category       String
+  city           String
+  cityName       String
+  area           String
+  areaName       String
+  description    String
+  currency       String
+  cover          String?
+  logo           String?
+  gallery        String[]
+  cuisines       String[]
+  searchTerms    String
+  paymentOptions String[]
+  policies       Json
+  menu           Json
+  faqs           Json
+  accepting      Boolean
+  featured       Boolean
+  isDemo         Boolean
+  rating         Float?
+  reviewCount    Int
+  coverage       PublicArea[]
+  offers         PublicOffer[]
+  reviews        PublicReview[]
+}
+
+view PublicArea {
+  storeKey String      @db.Uuid
+  store    PublicStore @relation(fields: [storeKey], references: [storeKey])
+  area     String
+  city     String
+  areaName String
+  cityName String
+  meters   Int
+
+  @@unique([storeKey, city, area])
+}
+
+view PublicOffer {
+  storeKey         String         @db.Uuid
+  store            PublicStore    @relation(fields: [storeKey], references: [storeKey])
+  offerKey         String         @unique @db.Uuid
+  name             String
+  product          String
+  price            Decimal        @db.Decimal(16, 2)
+  pricing          Pricing
+  cadence          PlanCadence
+  billingFrequency Frequency
+  includedUnits    Decimal?       @db.Decimal(12, 3)
+  validityDays     Int?
+  preference       MealPreference
+  deliveryDays     Int[]
+  slots            String[]
+  items            Json
+}
+
+view PublicReview {
+  storeKey    String      @db.Uuid
+  store       PublicStore @relation(fields: [storeKey], references: [storeKey])
+  rating      Int
+  body        String
+  publishedAt DateTime    @db.Timestamptz(3)
+}
+
+model StoreImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bytes     Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt])
+}
+
+view PublicImage {
+  id     String  @unique @db.Uuid
+  bytes  Bytes
+  isDemo Boolean
+}
+
+model StoreFavorite {
+  tenantId  String   @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, tenantId])
+  @@index([tenantId])
+}
+
+model MarketRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  userId         String        @db.Uuid
+  link           CustomerLink  @relation(fields: [tenantId, userId], references: [tenantId, userId], onDelete: Restrict, onUpdate: Restrict)
+  planId         String        @db.Uuid
+  plan           Plan          @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  localityId     String        @db.Uuid
+  locality       Locality      @relation(fields: [localityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startDate      DateTime      @db.Date
+  weekdays       Int[]
+  address        String
+  payment        String
+  price          Decimal       @db.Decimal(16, 2)
+  currency       String        @db.Char(3)
+  planName       String
+  vendorName     String
+  revision       DateTime      @db.Timestamptz(3)
+  status         RequestState  @default(PENDING)
+  subscriptionId String?       @db.Uuid
+  subscription   Subscription? @relation(fields: [tenantId, subscriptionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  decidedAt      DateTime?     @db.Timestamptz(3)
+
+  @@unique([tenantId, subscriptionId])
+  @@index([tenantId, status, createdAt])
+  @@index([userId, createdAt])
+  @@index([tenantId, planId])
+}

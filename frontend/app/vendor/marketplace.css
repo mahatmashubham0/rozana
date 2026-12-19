@@ -1,0 +1,119 @@
+.v-market,
+.v-market form,
+.vm-block {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.vm-block {
+  background: #fff;
+  border-radius: 20px;
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid var(--line);
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.vm-row,
+.vm-block article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vm-block article {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding-top: 12px;
+}
+.vm-row > b {
+  color: #086555;
+  background: #e4f5ee;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.vm-pair,
+.vm-uploads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.vm-uploads {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vm-uploads label {
+  padding: 14px;
+  display: block;
+  background: #f4faf8;
+  border: 1px dashed #afcdc5;
+  border-radius: 14px;
+}
+.vm-uploads input {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  margin-top: 10px;
+}
+.vm-uploads input::file-selector-button {
+  background: #dcefe9;
+  border-radius: 7px;
+  padding: 7px;
+  margin-right: 7px;
+  cursor: pointer;
+}
+.vm-uploads button {
+  font-size: 12px;
+  color: var(--primary);
+}
+.vm-block label {
+  font-size: 14px;
+  font-weight: 650;
+  min-width: 0;
+}
+.vm-block :is(input:not([type='file'], [type='checkbox']), select, textarea) {
+  width: 100%;
+  font: inherit;
+  display: block;
+  font-weight: 500;
+  background: white;
+  border: 1px solid #d0dfdb;
+  border-radius: 11px;
+  padding: 11px;
+  margin-top: 5px;
+}
+.vm-block input[type='checkbox'] {
+  accent-color: var(--primary);
+  vertical-align: middle;
+  width: 17px;
+  height: 17px;
+  margin-right: 6px;
+}
+.v-market p[role] {
+  padding: 12px 16px;
+  color: #065449;
+  background: #def6ed;
+  border-radius: 14px;
+}
+.v-market p[role='alert'] {
+  color: #9f3421;
+  background: #fff1ee;
+}
+.vm-preview {
+  margin: auto;
+  border-radius: 20px;
+  width: min(600px, 96%);
+  max-height: 85svh;
+}
+.vm-preview::backdrop {
+  background: #082a287d;
+}
+@media (max-width: 800px) {
+  .vm-pair,
+  .vm-uploads {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vm-block :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,210 @@
+.sub-grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  min-width: 0;
+}
+.sub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.sub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #edf5f3;
+  color: #16594f;
+  white-space: nowrap;
+}
+.sub-chip.amber {
+  background: #fff3df;
+  color: #94551c;
+}
+.sub-chip.violet {
+  background: #f0edff;
+  color: #5b3fa6;
+}
+.sub-chip.red {
+  background: #fdecec;
+  color: #a8322d;
+}
+.sub-chip.muted {
+  background: #eef2f4;
+  color: #596a70;
+}
+.sub-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sub-day {
+  min-width: 40px;
+  height: 34px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  border: 1px solid #d9e3e0;
+  background: #fff;
+  color: #49605d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sub-day[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.sub-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.sub-pill {
+  padding: 7px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #4e6360;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sub-pill[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.sub-split {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+  align-items: start;
+}
+.sub-panel-box {
+  background: #f6faf9;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.sub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.sub-btn-outline {
+  border: 1px solid #cddbd7;
+  background: #fff;
+  color: #143f39;
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sub-btn-outline:hover:not(:disabled) {
+  background: #eef7f5;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.sub-btn-danger {
+  border: 1px solid #ecc6c4;
+  background: #fff8f7;
+  color: #9f2f2a;
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sub-input {
+  width: 100%;
+  min-height: 42px;
+  background: #fff;
+  border: 1px solid #d4e0dc;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  outline-color: var(--primary);
+}
+.sub-field-label {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.sub-dish {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #ecf2f0;
+}
+.sub-dish:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.sub-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 20px;
+  border-top: 1px solid #eaf0ee;
+  font-size: 13px;
+}
+.sub-table-row.head {
+  background: #f7f9f9;
+  font-size: 12px;
+  font-weight: 650;
+  color: #576965;
+  padding-block: 11px;
+}
+.sub-occ-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #eaf0ee;
+  font-size: 13px;
+}
+.sub-occ-row:first-child {
+  border-top: 0;
+}
+@media (max-width: 1000px) {
+  .sub-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 780px) {
+  .sub-table-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 13px 15px;
+  }
+  .sub-table-row > *:nth-child(2),
+  .sub-table-row > *:nth-child(3),
+  .sub-table-row > *:nth-child(4) {
+    display: none;
+  }
+}
+

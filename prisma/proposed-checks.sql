@@ -1,0 +1,2 @@
+-- Superseded by migrations/0002_integrity/migration.sql.
+-- Use npm run db:deploy to install the entire reviewed baseline in sequence.

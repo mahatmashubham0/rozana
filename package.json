@@ -1,0 +1,33 @@
+{
+  "name": "serviceapp",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22.12 <25"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @serviceapp/web",
+    "dev:api": "npm run dev -w @serviceapp/api",
+    "build": "npm run build --workspaces",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:format": "prisma format",
+    "db:deploy": "prisma migrate deploy",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "dev:frontend": "npm run dev -w @serviceapp/web",
+    "dev:backend": "npm run dev -w @serviceapp/api",
+    "db:runtime": "node scripts/setup-runtime.mjs",
+    "test:auth": "bash tests/check-auth.sh",
+    "test:browser": "BROWSER_TEST=1 bash tests/check-auth.sh"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "prisma": "6.19.3",
+    "typescript": "5.9.3",
+    "prettier": "^3.7.0"
+  }
+}
