@@ -8,3 +8,7 @@
   NODE_VERSION = "24"
   NEXT_TELEMETRY_DISABLED = "1"
   PLATFORM_NAME = "Rozana"
+
+# The workspace root is not the Next.js app, so automatic detection can miss it.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
