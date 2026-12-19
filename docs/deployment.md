@@ -10,6 +10,10 @@ Use [mahatmashubham0/rozana](https://github.com/mahatmashubham0/rozana) on the `
 
 Use free plans and keep paid upgrades disabled. Quotas change. Render Free spins down after 15 idle minutes. A cold start can delay or time out the first request, so let the API wake up before testing again. Avoid retrying a payment until its status is known. Free instances are for evaluation. This configuration has no keep-alive cron, DNS purchase or paid service.
 
+## Current preview
+
+Open [Rozana](https://rozana-app-159.netlify.app) or check [API health through Netlify](https://rozana-app-159.netlify.app/api/health). The frontend proxies to [the Render API](https://rozana-api-asdr.onrender.com/api/health). For routine updates, jump to [Verify and update](#6-verify-and-update). Use the setup steps below only for a new environment.
+
 ## 1. Use the existing repository
 
 The project is already on [GitHub](https://github.com/mahatmashubham0/rozana). Connect both hosts to this same repository and the `main` branch. If you already have a local checkout, go directly to step 2. On another machine with Node 24, create a checkout for the migration command in step 3.
@@ -24,7 +28,7 @@ Keep all credentials in the provider dashboards or the hidden migration prompt. 
 
 ## 2. Choose the frontend address
 
-Open [Netlify project import](https://app.netlify.com/start), choose GitHub, select `mahatmashubham0/rozana` and reserve an available site name. Use the build settings in step 5. Use its assigned HTTPS address, for example `https://rozana.netlify.app` **only if available**. This guide calls the actual address `SITE_URL`. The first build needs both URLs from step 5. If Netlify starts a build before you set them, the configuration check will stop that build. Retry after step 5.
+Open [Netlify project import](https://app.netlify.com/start), choose GitHub, select `mahatmashubham0/rozana` and reserve an available site name. Use the build settings in step 5. Use the HTTPS address assigned to your own site. This guide calls the actual address `SITE_URL`. The first build needs both URLs from step 5. If Netlify starts a build before you set them, the configuration check will stop that build. Retry after step 5.
 
 Leave `rozana.com` and its DNS records unchanged. All origins below are exact HTTPS origins without a path, port suffix for 443, or trailing slash.
 
@@ -48,7 +52,7 @@ Open [the Rozana Blueprint on Render](https://render.com/deploy?repo=https://git
 | Render setting | Value |
 | --- | --- |
 | `APP_DATABASE_URL` | Restricted runtime URL from step 3 |
-| `WEB_ORIGIN` | Exact public Netlify address from step 2 |
+| `WEB_ORIGIN` | Set the exact Netlify origin from step 2 in `render.yaml` before deploying or forking. Render syncs this public value from GitHub. |
 | `ALLOW_PREVIEW_WITHOUT_SMTP` | Use `true` only for a preview without email, otherwise use `false` |
 | `SMTP_URL` | Authenticated SMTP over TLS with an allowed port |
 | `MAIL_FROM` | Address verified by the mail provider |
@@ -69,7 +73,7 @@ If you enable Google sign-in, set the OAuth redirect URI to `<SITE_URL>/api/auth
 
 ## 6. Verify and update
 
-- Open `<SITE_URL>/api/health` and `<SITE_URL>/api/auth/options` through Netlify. Check the public marketplace, create a test account, refresh a protected page, log out and test password recovery with a mailbox you control.
+- Open `<SITE_URL>/api/health` and `<SITE_URL>/api/auth/options` through Netlify. Check the public marketplace, create a test account, refresh a protected page, log out and test password recovery with a mailbox you control if SMTP is enabled.
 - An origin error usually means the browser URL and `WEB_ORIGIN` differ. Fix the exact URL and redeploy. Keep the origin check enabled.
 - For frontend-only changes run the following from the root after testing. Review staged files first.
 

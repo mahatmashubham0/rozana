@@ -23,7 +23,7 @@ services:
       - key: APP_DATABASE_URL
         sync: false
       - key: WEB_ORIGIN
-        sync: false
+        value: https://rozana-app-159.netlify.app
       - key: ALLOW_PREVIEW_WITHOUT_SMTP
         sync: false
       - key: SMTP_URL
